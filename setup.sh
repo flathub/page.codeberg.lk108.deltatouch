@@ -1,7 +1,7 @@
 #!/bin/bash
 set -e
 
-COMMIT_HASH="9289d6b4f7f4b37169e30cd7532f3b942926efbd"
+COMMIT_HASH="7b06c2991d8e4224b99eef08dca6e4e219fc37bf"
 
 rm -rf generated
 mkdir generated
