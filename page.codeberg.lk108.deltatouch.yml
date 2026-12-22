@@ -80,6 +80,11 @@ modules:
     sources:
       - generated/sources-rust.json
       - generated/deltatouch-git.json
+      - type: patch
+        path: patches/chatmail-core/0001-fix-explicitly-pass-pkgconfig-dir-from-CMake.patch
+        options:
+        - -d
+        - libs/chatmail-core
     buildsystem: cmake  # Using Make generator to see output of the cargo build
     subdir: libs/chatmail-core
     build-options:

@@ -1,0 +1,68 @@
+From 4f6eb18cc8662c2fcef299513e91f8e527a32811 Mon Sep 17 00:00:00 2001
+From: d2weber <29163905+d2weber@users.noreply.github.com>
+Date: Tue, 22 Dec 2026 16:01:34 +0100
+Subject: [PATCH] fix: explicitly pass pkgconfig dir from CMake
+
+---
+ CMakeLists.txt         |  1 +
+ deltachat-ffi/build.rs | 25 ++++++++++++++-----------
+ 2 files changed, 15 insertions(+), 11 deletions(-)
+
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index 435f5e75a..0c3014994 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -30,6 +30,7 @@ add_custom_target(
+   COMMAND
+     ${CMAKE_COMMAND} -E env
+     CARGO_TARGET_DIR="${CMAKE_BINARY_DIR}/target"
++    DC_PKGCONFIG_DIR="${CARGO_OUT_DIR}/pkgconfig"
+     PREFIX="${CMAKE_INSTALL_PREFIX}"
+     LIBDIR="${CMAKE_INSTALL_FULL_LIBDIR}"
+     INCLUDEDIR="${CMAKE_INSTALL_FULL_INCLUDEDIR}"
+diff --git a/deltachat-ffi/build.rs b/deltachat-ffi/build.rs
+index 2f460bea0..e02567c93 100644
+--- a/deltachat-ffi/build.rs
++++ b/deltachat-ffi/build.rs
+@@ -2,8 +2,14 @@
+ use std::{env, fs};
+ 
+ fn main() {
+-    let out_path = PathBuf::from(env::var("OUT_DIR").unwrap());
+-    let target_path = out_path.join("../../..");
++    println!("cargo::rerun-if-env-changed=DC_PKGCONFIG_DIR");
++    println!("cargo::rerun-if-env-changed=PREFIX");
++    println!("cargo::rerun-if-env-changed=LIBDIR");
++    println!("cargo::rerun-if-env-changed=INCLUDEDIR");
++    let Ok(target_path) = env::var("DC_PKGCONFIG_DIR") else {
++        println!("cargo::warning=Not generating 'deltachat.pc' as DC_PKGCONFIG_DIR is not set");
++        return;
++    };
+     let target_triple = env::var("TARGET").unwrap();
+ 
+     // macOS or iOS, inherited from rpgp
+@@ -21,15 +27,12 @@ fn main() {
+         url = env::var("CARGO_PKG_HOMEPAGE").unwrap_or_else(|_| "".to_string()),
+         version = env::var("CARGO_PKG_VERSION").unwrap(),
+         libs_priv = libs_priv,
+-        prefix = option_env!("PREFIX").unwrap_or_else(|| "/usr/local"),
+-        libdir = option_env!("LIBDIR").unwrap_or_else(|| "/usr/local/lib"),
+-        includedir = option_env!("INCLUDEDIR").unwrap_or_else(|| "/usr/local/include"),
++        prefix = env::var("PREFIX").unwrap_or_else(|_| "/usr/local".to_owned()),
++        libdir = env::var("LIBDIR").unwrap_or_else(|_| "/usr/local/lib".to_owned()),
++        includedir = env::var("INCLUDEDIR").unwrap_or_else(|_| "/usr/local/include".to_owned()),
+     );
+ 
+-    fs::create_dir_all(target_path.join("pkgconfig")).unwrap();
+-    fs::write(
+-        target_path.join("pkgconfig").join("deltachat.pc"),
+-        pkg_config.as_bytes(),
+-    )
+-    .unwrap();
++    let target_path = PathBuf::from(target_path);
++    fs::create_dir_all(&target_path).unwrap();
++    fs::write(target_path.join("deltachat.pc"), pkg_config.as_bytes()).unwrap();
+ }
+-- 
+2.56.1
+
